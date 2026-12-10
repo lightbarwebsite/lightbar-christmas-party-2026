@@ -342,7 +342,7 @@ c.toBlob(blob=>{if(!blob)return;if(cardURL)URL.revokeObjectURL(cardURL);cardBlob
 },'image/png')}
 
 // Set to the deployed Google Apps Script /exec URL when the private response sheet is ready.
-const responseEndpoint = '';
+const responseEndpoint = 'https://script.google.com/macros/s/AKfycbwg2NiGtdNanOh7STrLK8OxFwiE0nuC_KO2cf5ozNPQ2PaAum2fshqJ-5Xkjc1j2EQ/exec';
 
 function responseFormHTML(submissionId, blessing) {
   const summary = qs.map(([question, ...choices], index) =>
