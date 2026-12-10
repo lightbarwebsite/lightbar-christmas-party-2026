@@ -181,6 +181,7 @@ app.innerHTML = `
   ${responseFormHTML(id, blessingOptions.indexOf(blessing))}`;
 const emailResult = document.getElementById('response-email');
 emailResult.value = email;
+document.getElementById('result-email-form').elements.namedItem('name').value = name;
 const link=document.getElementById('verseSource');link.textContent=reference;link.href='https://www.ccreadbible.org/chinesebible/sigao/'+chapter+'.html';
 const c=document.getElementById('art'),g=c.getContext('2d');let state=seed||1;function random(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
 const palettes=[['#fbf5e9','#98504a','#c79b78'],['#f7f7ed','#677e62','#a9b69a'],['#fbf1eb','#a06b70','#d6a5a3'],['#f5f0f7','#796b91','#b4a0c3'],['#f9f4e8','#92754a','#d4b580']];const [paper,ink,accent]=profile.palette;g.fillStyle=paper;g.fillRect(0,0,1080,1350);
@@ -372,6 +373,7 @@ function responseFormHTML(submissionId, blessing) {
       <input type="hidden" name="answers" value="${answers.join(',')}">
       <input type="hidden" name="wishes" value="${selected.map(wish => wishes.indexOf(wish)).join(',')}">
       <input type="hidden" name="resultCard">
+      <input type="hidden" name="name">
       <p class="fine" id="result-email-status" role="status">${responseEndpoint ? '正在傳送結果…' : '預覽版，資料收集與寄信尚未開通。'}</p>
       <fieldset style="border:0;padding:0;margin:0;min-width:0" ${responseEndpoint ? '' : 'disabled'}>
         <label for="response-email">電子信箱</label>
