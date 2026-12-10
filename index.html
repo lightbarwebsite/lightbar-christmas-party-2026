@@ -328,6 +328,19 @@ c.toBlob(blob=>{if(!blob)return;if(cardURL)URL.revokeObjectURL(cardURL);cardBlob
   if (responseEndpoint) {
     const form = document.getElementById('result-email-form');
     const status = document.getElementById('result-email-status');
+    const emailCanvas = document.createElement('canvas');
+    emailCanvas.width = 900;
+    emailCanvas.height = 1125;
+    emailCanvas.getContext('2d').drawImage(c, 0, 0, emailCanvas.width, emailCanvas.height);
+    const encodeCard = quality => emailCanvas.toDataURL('image/jpeg', quality).split(',')[1] || '';
+    let resultCard = encodeCard(0.85);
+    if (resultCard.length > 300000) resultCard = encodeCard(0.65);
+    if (!resultCard || resultCard.length > 300000) {
+      status.textContent = '結果圖卡暫時無法附上。你可以先儲存圖卡，或重新測驗後再試。';
+      return;
+    }
+    form.elements.namedItem('resultCard').value = resultCard;
+    form.querySelector('button[type="submit"]').disabled = false;
     fetch(responseEndpoint, {
       method: 'POST',
       mode: 'no-cors',
@@ -342,7 +355,7 @@ c.toBlob(blob=>{if(!blob)return;if(cardURL)URL.revokeObjectURL(cardURL);cardBlob
 },'image/png')}
 
 // Set to the deployed Google Apps Script /exec URL when the private response sheet is ready.
-const responseEndpoint = 'https://script.google.com/macros/s/AKfycbwg2NiGtdNanOh7STrLK8OxFwiE0nuC_KO2cf5ozNPQ2PaAum2fshqJ-5Xkjc1j2EQ/exec';
+const responseEndpoint = 'https://script.google.com/macros/s/AKfycbxRjO9AYSjxYj-lbC3UCUw_Am5qztC3FPG6vIaLcjaydZ148kXJdVc390kFA2lLKxAX/exec';
 
 function responseFormHTML(submissionId, blessing) {
   const summary = qs.map(([question, ...choices], index) =>
@@ -358,11 +371,12 @@ function responseFormHTML(submissionId, blessing) {
       <input type="hidden" name="blessing" value="${blessing}">
       <input type="hidden" name="answers" value="${answers.join(',')}">
       <input type="hidden" name="wishes" value="${selected.map(wish => wishes.indexOf(wish)).join(',')}">
+      <input type="hidden" name="resultCard">
       <p class="fine" id="result-email-status" role="status">${responseEndpoint ? '正在傳送結果…' : '預覽版，資料收集與寄信尚未開通。'}</p>
       <fieldset style="border:0;padding:0;margin:0;min-width:0" ${responseEndpoint ? '' : 'disabled'}>
         <label for="response-email">電子信箱</label>
         <input class="response-email" id="response-email" name="email" type="email" readonly>
-        <button type="submit">未收到郵件，重新寄送</button>
+        <button type="submit" disabled>未收到郵件，重新寄送</button>
       </fieldset>
     </form>
   </details>`;
