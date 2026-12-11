@@ -31,8 +31,8 @@ button.gift-button{display:flex;flex-direction:column;align-items:center;justify
 .party-rsvp:hover { background: #7e302d; }
 #party-link { width: 100%; min-height: 44px; margin: 0; padding: 8px; font: inherit;
   border: 1px solid #af9a7b; border-radius: 8px; color: #534d40; background: #fffaf0; }
-#party-share-status { margin: 4px 0 0; font-size: .85rem; }
-#party-share-status:empty { display: none; }
+#party-share-status, #card-share-status { margin: 4px 0 0; font-size: .85rem; }
+#party-share-status:empty, #card-share-status:empty { display: none; }
 
 .response-summary { padding-inline-start: 1.3em; font-size: .9rem; line-height: 1.65; }
 .response-summary li { margin: 0 0 8px; }
@@ -160,8 +160,10 @@ app.innerHTML = `
   <img id="cardImage" alt="你的專屬水彩飲品祝福卡" class="preview" style="display:none">
   <div class="result-card-actions">
     <button id="save" onclick="saveCard()" disabled>儲存圖卡</button>
-    <button id="share" class="secondary" onclick="shareCard()" disabled>分享祝福</button>
+    <button id="share" class="secondary" onclick="shareCard()" disabled>邀請朋友測測看</button>
   </div>
+  <p id="card-share-status" role="status"></p>
+  <input id="card-share-link" readonly hidden aria-label="可複製的測驗網址">
   <section class="result-invite" aria-labelledby="result-invite-title">
     <p class="party-kicker">LightBar 聖誕微醺派對</p>
     <h3 id="result-invite-title">來現場調一杯${drink}</h3>
@@ -386,7 +388,34 @@ function responseFormHTML(submissionId, blessing) {
 }
 
 function saveCard(){if(!cardBlob)return;const url=URL.createObjectURL(cardBlob),link=document.createElement('a');link.href=url;link.download='LightBar-Christmas-card.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
-async function shareCard(){if(!cardBlob)return;const file=new File([cardBlob],'LightBar-Christmas-card.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'我的冬日命定暖飲'});return}}catch(e){if(e.name==='AbortError')return}saveCard()}
+async function shareCard() {
+  if (!cardBlob) return;
+  const status = document.getElementById('card-share-status');
+  const field = document.getElementById('card-share-link');
+  const file = new File([cardBlob], 'LightBar-Christmas-card.png', {type: 'image/png'});
+  const url = quizShareUrl();
+  const share = {
+    files: [file],
+    title: '我的冬日命定暖飲',
+    text: '這是我的冬日命定飲品，換你測測看！',
+    url
+  };
+  status.textContent = '';
+  field.hidden = true;
+  try {
+    if (navigator.share && navigator.canShare?.(share)) {
+      await navigator.share(share);
+      return;
+    }
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+  }
+  const copy = copyQuizLink(url, field);
+  saveCard();
+  status.textContent = await copy
+    ? '已下載結果圖、複製測驗網址，可一起傳給朋友。'
+    : '已下載結果圖，請複製下方網址一起傳給朋友。';
+}
 home();</script>
 <template id="party-poster-template">
   <figure class="party-poster">
@@ -394,13 +423,31 @@ home();</script>
     </figure>
 </template>
 <script>
-async function shareQuiz() {
-  const status = document.getElementById('party-share-status');
-  const field = document.getElementById('party-link');
+function quizShareUrl() {
   const url = new URL(location.href);
   url.search = '';
   url.hash = '';
-  const share = {title: 'LightBar 聖誕微醺派對', text: '一起測出你的冬日命定飲品，再來 LightBar 親手調製！', url: url.href};
+  return url.href;
+}
+
+async function copyQuizLink(url, field) {
+  try {
+    await navigator.clipboard.writeText(url);
+    return true;
+  } catch {
+    field.value = url;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    return false;
+  }
+}
+
+async function shareQuiz() {
+  const status = document.getElementById('party-share-status');
+  const field = document.getElementById('party-link');
+  const url = quizShareUrl();
+  const share = {title: 'LightBar 聖誕微醺派對', text: '一起測出你的冬日命定飲品，再來 LightBar 親手調製！', url};
   status.textContent = '';
   field.hidden = true;
   if (navigator.share) {
@@ -411,15 +458,8 @@ async function shareQuiz() {
       if (error.name === 'AbortError') return;
     }
   }
-  try {
-    await navigator.clipboard.writeText(url.href);
-    status.textContent = '已複製測驗網址，貼給朋友就能一起玩！';
-  } catch {
-    field.value = url.href;
-    field.hidden = false;
-    field.focus();
-    field.select();
-    status.textContent = '請複製上方測驗網址，再貼給朋友。';
-  }
+  status.textContent = await copyQuizLink(url, field)
+    ? '已複製測驗網址，貼給朋友就能一起玩！'
+    : '請複製上方測驗網址，再貼給朋友。';
 }
 </script></body></html>
