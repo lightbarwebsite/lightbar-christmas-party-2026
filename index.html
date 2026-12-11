@@ -387,7 +387,40 @@ function responseFormHTML(submissionId, blessing) {
   </details>`;
 }
 
-function saveCard(){if(!cardBlob)return;const url=URL.createObjectURL(cardBlob),link=document.createElement('a');link.href=url;link.download='LightBar-Christmas-card.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+function downloadCard() {
+  if (!cardBlob) return;
+  const url = URL.createObjectURL(cardBlob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'LightBar-Christmas-card.png';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+async function saveCard() {
+  if (!cardBlob) return;
+  const status = document.getElementById('card-share-status');
+  document.getElementById('card-share-link').hidden = true;
+  status.textContent = '';
+  if (!matchMedia('(any-pointer: coarse)').matches) {
+    downloadCard();
+    return;
+  }
+  const image = {files: [new File([cardBlob], 'LightBar-Christmas-card.png', {type: 'image/png'})]};
+  try {
+    if (navigator.share && navigator.canShare?.(image)) {
+      status.textContent = '在手機選單選「儲存影像」即可存入相簿。';
+      await navigator.share(image);
+      return;
+    }
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      status.textContent = '';
+      return;
+    }
+  }
+  status.textContent = '請長按上方圖卡，選擇「儲存影像」或「加入照片」。';
+}
 async function shareCard() {
   if (!cardBlob) return;
   const status = document.getElementById('card-share-status');
@@ -411,7 +444,7 @@ async function shareCard() {
     if (error.name === 'AbortError') return;
   }
   const copy = copyQuizLink(url, field);
-  saveCard();
+  downloadCard();
   status.textContent = await copy
     ? '已下載結果圖、複製測驗網址，可一起傳給朋友。'
     : '已下載結果圖，請複製下方網址一起傳給朋友。';
